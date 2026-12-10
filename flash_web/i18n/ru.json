@@ -9,6 +9,7 @@
   "mode_dfu": "DFU",
   "hw_platform": "Платформа",
   "hw_stm32": "STM32 (оригинал IDM)",
+  "hw_ch32": "CH32V203",
   "hw_rp2040": "RP2040",
   "frequency": "Частота",
   "freq_other": "Прочее",

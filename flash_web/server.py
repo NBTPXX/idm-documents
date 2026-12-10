@@ -396,7 +396,23 @@ def _read_readme(dir_path):
     return None
 
 
-def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False):
+def _firmware_matches_platform(path, platform, base_dir):
+    if not platform:
+        return True
+    try:
+        parts = {part.lower() for part in path.relative_to(base_dir).parts}
+    except ValueError:
+        parts = {part.lower() for part in path.parts}
+    if "ch32" in parts:
+        return platform == "ch32"
+    if "stm32" in parts:
+        return platform == "stm32"
+    # Legacy firmware directories predate the stm32/ch32 split and are STM32.
+    return platform == "stm32"
+
+
+def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False,
+                       platform=None):
     versions = []
     if not base_dir.exists():
         return versions
@@ -414,7 +430,8 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False):
     current_files = []
     version_dirs = []
     for f in base_dir.iterdir():
-        if f.is_file() and f.suffix in (".bin", ".uf2"):
+        if (f.is_file() and f.suffix in (".bin", ".uf2")
+                and _firmware_matches_platform(f, platform, base_dir)):
             if is_rp2040:
                 is_dep = "deployer" in f.name.lower() or "canboot_" in f.name.lower()
                 is_main = "idm_" in f.name.lower() or "IDM_" in f.name
@@ -432,7 +449,8 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False):
     for version_dir in sorted(version_dirs, key=lambda x: x.name, reverse=True):
         ver_files = []
         for f in version_dir.rglob("*"):
-            if f.is_file() and f.suffix in (".bin", ".uf2"):
+            if (f.is_file() and f.suffix in (".bin", ".uf2")
+                    and _firmware_matches_platform(f, platform, base_dir)):
                 if is_rp2040:
                     is_dep = "deployer" in f.name.lower() or "canboot_" in f.name.lower()
                     is_main = "idm_" in f.name.lower() or "IDM_" in f.name
@@ -450,7 +468,10 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False):
             if version_dir.is_dir():
                 ver_files = []
                 for f in version_dir.rglob("*"):
-                    if f.is_file() and f.suffix in (".bin", ".uf2"):
+                    if (f.is_file() and f.suffix in (".bin", ".uf2")
+                            and _firmware_matches_platform(
+                                f, platform, base_dir
+                            )):
                         if is_rp2040:
                             is_dep = (
                                 "deployer" in f.name.lower()
@@ -480,16 +501,15 @@ def list_firmware(fw_base=None):
     fw_rp2040 = base / "rp2040"
     return {
         "stm32": {
-            "main": _scan_firmware_dir(fw_idm),
-            "deployer": _scan_firmware_dir(fw_canboot, is_deployer=True),
-        },
-        # CH32 and STM32 firmware are stored in separate subdirectories.
-        # Keep the top-level recursive scan above for backward compatibility,
-        # while exposing explicit CH32 paths to clients that select that MCU.
-        "ch32": {
-            "main": _scan_firmware_dir(fw_idm / "v3.5 dev" / "ch32"),
+            "main": _scan_firmware_dir(fw_idm, platform="stm32"),
             "deployer": _scan_firmware_dir(
-                fw_canboot / "ch32", is_deployer=True
+                fw_canboot, is_deployer=True, platform="stm32"
+            ),
+        },
+        "ch32": {
+            "main": _scan_firmware_dir(fw_idm, platform="ch32"),
+            "deployer": _scan_firmware_dir(
+                fw_canboot, is_deployer=True, platform="ch32"
             ),
         },
         "rp2040": {

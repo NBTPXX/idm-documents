@@ -9,6 +9,7 @@
   "mode_dfu": "DFU",
   "hw_platform": "ハードウェア",
   "hw_stm32": "STM32 (純正IDM)",
+  "hw_ch32": "CH32V203",
   "hw_rp2040": "RP2040",
   "frequency": "通信速度",
   "freq_other": "その他",
