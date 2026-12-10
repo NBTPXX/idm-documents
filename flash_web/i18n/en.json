@@ -8,7 +8,7 @@
   "mode_usb": "USB Mode",
   "mode_dfu": "DFU Mode",
   "hw_platform": "Hardware Platform",
-  "hw_stm32": "STM32 (Original IDM)",
+  "hw_stm32": "STM32",
   "hw_ch32": "CH32V203",
   "hw_rp2040": "RP2040",
   "frequency": "Frequency",

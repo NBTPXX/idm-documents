@@ -8,7 +8,7 @@
   "mode_usb": "USB",
   "mode_dfu": "DFU",
   "hw_platform": "ハードウェア",
-  "hw_stm32": "STM32 (純正IDM)",
+  "hw_stm32": "STM32",
   "hw_ch32": "CH32V203",
   "hw_rp2040": "RP2040",
   "frequency": "通信速度",
