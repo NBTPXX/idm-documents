@@ -411,6 +411,24 @@ def _firmware_matches_platform(path, platform, base_dir):
     return platform == "stm32"
 
 
+def _firmware_board_type(path, base_dir, is_deployer=False):
+    try:
+        parts = {part.lower() for part in path.relative_to(base_dir).parts}
+    except ValueError:
+        parts = {part.lower() for part in path.parts}
+    if "single_board" in parts:
+        return "single_board"
+    if "two_pieces" in parts:
+        return "two_pieces"
+    if "idm_aio" in path.name.lower():
+        return "single_board"
+    # Deployer firmware is shared unless it has an explicit board directory.
+    if is_deployer:
+        return "shared"
+    # Legacy main firmware predates the AIO/non-AIO split and is non-AIO.
+    return "two_pieces"
+
+
 def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False,
                        platform=None):
     versions = []
@@ -427,6 +445,15 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False,
             entry["readme"] = readme
         return entry
 
+    def _file_entry(path):
+        return {
+            "name": path.name,
+            "path": str(path),
+            "board": _firmware_board_type(
+                path, base_dir, is_deployer=is_deployer
+            ),
+        }
+
     current_files = []
     version_dirs = []
     for f in base_dir.iterdir():
@@ -439,7 +466,7 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False,
                     continue
                 if not is_deployer and not is_main:
                     continue
-            current_files.append({"name": f.name, "path": str(f)})
+            current_files.append(_file_entry(f))
         elif f.is_dir() and f.name.lower() not in ("old",):
             version_dirs.append(f)
 
@@ -458,7 +485,7 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False,
                         continue
                     if not is_deployer and not is_main:
                         continue
-                ver_files.append({"name": f.name, "path": str(f)})
+                ver_files.append(_file_entry(f))
         if ver_files:
             versions.append(_version_entry(version_dir.name, ver_files, version_dir))
 
@@ -482,7 +509,7 @@ def _scan_firmware_dir(base_dir, is_deployer=False, is_rp2040=False,
                                 continue
                             if not is_deployer and not is_main:
                                 continue
-                        ver_files.append({"name": f.name, "path": str(f)})
+                        ver_files.append(_file_entry(f))
                 if ver_files:
                     versions.append(
                         _version_entry(version_dir.name, ver_files, version_dir)

@@ -500,6 +500,16 @@
               <option value="rp2040" data-i18n="hw_rp2040">RP2040</option>
             </select>
 
+            <label data-i18n="board_type">Board Type</label>
+            <select id="board-type">
+              <option value="two_pieces" data-i18n="board_two_pieces">
+                Two-piece board
+              </option>
+              <option value="single_board" data-i18n="board_single_board">
+                Single-board (AIO)
+              </option>
+            </select>
+
             <div id="freq-group">
               <label data-i18n="frequency">Frequency</label>
               <select id="frequency" onchange="updateFirmwareList()">
@@ -776,6 +786,7 @@
           }
         });
         updateSelectOptions("fw-category");
+        updateSelectOptions("board-type");
         updateSelectOptions("dfu-addr");
       }
 
@@ -932,18 +943,26 @@
         const freq =
           mode === "CAN" ? document.getElementById("frequency").value : "";
         const cat = document.getElementById("fw-category").value;
+        const board = document.getElementById("board-type").value;
         const container = document.getElementById("fw-list");
         const selSpan = document.getElementById("fw-selected");
         const verSelect = document.getElementById("fw-version");
 
-        if (!fwData[hw] || !fwData[hw][cat] || !fwData[hw][cat].length) {
+        const rawVersions =
+          fwData[hw] && fwData[hw][cat] ? fwData[hw][cat] : [];
+        const versions = rawVersions
+          .map((v) => ({
+            ...v,
+            files: v.files.filter((f) => boardMatches(f, board)),
+          }))
+          .filter((v) => v.files.length > 0);
+
+        if (!versions.length) {
           container.innerHTML = `<div class="fw-item" style="color:var(--text-muted)">${t("fw_no_available")}</div>`;
           verSelect.innerHTML = `<option value="">${t("fw_no_version")}</option>`;
           selSpan.textContent = t("fw_none");
           return;
         }
-
-        const versions = fwData[hw][cat];
 
         let verOptions = "";
         let activeVersionIdx = 0;
@@ -980,6 +999,13 @@
         .getElementById("fw-version")
         .addEventListener("change", function () {
           verSelectSaveIdx();
+          updateFirmwareList();
+        });
+
+      document
+        .getElementById("board-type")
+        .addEventListener("change", function () {
+          delete document.getElementById("fw-version").dataset.lastIdx;
           updateFirmwareList();
         });
 
@@ -1037,6 +1063,10 @@
         if (freq === "other")
           return !n.includes("1m") && !n.includes("250k") && !n.includes("500k");
         return true;
+      }
+
+      function boardMatches(file, board) {
+        return !file.board || file.board === "shared" || file.board === board;
       }
 
       function tbe(msg) {
@@ -1329,6 +1359,7 @@
         const freq =
           mode === "CAN" ? document.getElementById("frequency").value : "";
         const cat = document.getElementById("fw-category").value;
+        const board = document.getElementById("board-type").value;
 
         const selFw = document.querySelector("#fw-list .fw-item.selected");
         if (!selFw) {
@@ -1342,6 +1373,7 @@
           frequency: freq,
           fw_category: cat,
           fw_file: selFw.dataset.path,
+          board_type: board,
           lang: currentLang,
           bootloader: env.bootloader || "katapult",
           can_interface: env.can_interface || "can0",
